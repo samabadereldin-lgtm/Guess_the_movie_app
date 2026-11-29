@@ -4,14 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🎬 Guess The Movie Name - خمن اسم الفيلم</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
 </head>
 <body>
+    <!-- شاشة خطأ احتياطية تظهر فقط عند حدوث مشكلة برمجية -->
+    <div id="appErrorFallback" style="display:none; position:fixed; inset:0; background:#0f172a; color:#fff; z-index:99999; padding:24px; text-align:center; flex-direction:column; justify-content:center; align-items:center;">
+        <h2 style="margin-bottom:12px;">⚠️ تعذر تشغيل اللعبة</h2>
+        <p id="appErrorText" style="opacity:0.85; margin-bottom:20px; max-width:360px;">حدث خطأ غير متوقع أثناء تحميل اللعبة.</p>
+        <button onclick="location.reload()" style="padding:12px 24px; border:none; border-radius:10px; background:#38bdf8; color:#0f172a; font-weight:bold; cursor:pointer;">🔄 إعادة المحاولة</button>
+    </div>
+
     <div class="top-bar">
         <button id="globalHomeBtn" class="top-btn">
             🏠 Home
@@ -106,7 +109,7 @@
 
         <div class="input-wrapper">
             <div class="input-icon-wrapper">
-                <i class="fa-solid fa-clapperboard"></i>
+                <span>🎬</span>
                 <input type="text" id="guessInput" placeholder="اكتب اسم الفيلم هنا..." autocomplete="off">
             </div>
             <div class="autocomplete-list" id="autocompleteList"></div>
@@ -114,27 +117,27 @@
 
         <div class="btn-group">
             <button id="submitBtn" class="action-btn">
-                <i class="fa-solid fa-bolt"></i> <span id="submitBtnText">تحقق</span>
+                <span>⚡</span> <span id="submitBtnText">تحقق</span>
             </button>
             <button id="hintBtn" class="action-btn hint-btn">
-                <i class="fa-solid fa-lightbulb"></i> <span id="hintBtnText">تلميح (100🪙)</span>
+                <span>💡</span> <span id="hintBtnText">تلميح (100🪙)</span>
             </button>
             <button id="skipBtn" class="action-btn skip-btn">
-                <i class="fa-solid fa-forward"></i> <span id="skipBtnText">تخطي (80🪙)</span>
+                <span>⏭️</span> <span id="skipBtnText">تخطي (80🪙)</span>
             </button>
         </div>
 
         <div class="extra-ad-controls">
             <button id="freeHintAdBtn" type="button" class="extra-btn hint-extra-btn">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>✨</span>
                 <span id="freeHintAdText">تلميح مجاني (إعلان)</span>
             </button>
             <button id="adCoinsBtn" type="button" class="extra-btn coins-extra-btn">
-                <i class="fa-solid fa-play-circle"></i>
+                <span>▶️</span>
                 <span id="adCoinsText">عملات مجانية (+50🪙)</span>
             </button>
             <button id="freeSkipAdBtn" type="button" class="extra-btn skip-extra-btn">
-                <i class="fa-solid fa-forward-step"></i>
+                <span>⏩</span>
                 <span id="freeSkipAdText">تخطي مجاني (إعلان)</span>
             </button>
         </div>
