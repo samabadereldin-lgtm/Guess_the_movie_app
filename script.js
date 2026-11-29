@@ -1,3 +1,12 @@
+window.onerror = function (message) {
+    const fallback = document.getElementById("appErrorFallback");
+    const errText = document.getElementById("appErrorText");
+    if (fallback) {
+        fallback.style.display = "flex";
+        if (errText && message) errText.innerText = String(message);
+    }
+};
+
 const translations = {
     ar: {
         title: "🔥 أركيد الأفلام العربي والأسطوري 🔥",
@@ -25,6 +34,7 @@ const translations = {
         adCoinsText: "عملات مجانية (+50🪙)",
         freeSkipAdText: "تخطي مجاني (إعلان)",
         notEnoughCoins: "❌ رصيد العملات غير كافٍ!",
+        offlineAdNotice: "📡 الإعلانات تحتاج اتصالاً بالإنترنت، لكن يمكنك مواصلة اللعب بدون نت!",
         adNotReady: "الإعلانات بالمكافأة تعمل داخل تطبيق الأندرويد.",
         adFailed: "تعذر عرض الإعلان حالياً، حاولي مرة أخرى بعد قليل.",
         rewardCoinsSuccess: "🎉 حصلت على +50 عملة!",
@@ -57,6 +67,7 @@ const translations = {
         adCoinsText: "Free Coins (+50🪙)",
         freeSkipAdText: "Free Skip (Ad)",
         notEnoughCoins: "❌ Not enough coins!",
+        offlineAdNotice: "📡 Ads require an internet connection, but you can keep playing offline!",
         adNotReady: "Rewarded ads are available inside the Android app.",
         adFailed: "Couldn't load the ad right now. Please try again shortly.",
         rewardCoinsSuccess: "🎉 You earned +50 coins!",
@@ -644,6 +655,13 @@ function getCapacitorAdMob() {
 
 async function showRewardedAdForReward(buttonEl, onRewardGranted) {
     const t = translations[currentLang];
+
+    if (!navigator.onLine) {
+        messageElement.innerText = t.offlineAdNotice;
+        messageElement.style.color = "var(--amber)";
+        return;
+    }
+
     const AdMob = getCapacitorAdMob();
 
     if (!AdMob) {
@@ -765,7 +783,6 @@ function setupEventListeners() {
     document.getElementById("modalBtnAr").onclick = () => switchLanguage("ar");
     document.getElementById("modalBtnEn").onclick = () => switchLanguage("en");
 
-    // 1. زر عملات مجانية بإعلان (+50 عملة)
     if (adCoinsBtn) {
         adCoinsBtn.onclick = () => {
             showRewardedAdForReward(adCoinsBtn, () => {
@@ -778,7 +795,6 @@ function setupEventListeners() {
         };
     }
 
-    // 2. زر تلميح مجاني بإعلان
     if (freeHintAdBtn) {
         freeHintAdBtn.onclick = () => {
             showRewardedAdForReward(freeHintAdBtn, () => {
@@ -790,7 +806,6 @@ function setupEventListeners() {
         };
     }
 
-    // 3. زر تخطي مجاني بإعلان
     if (freeSkipAdBtn) {
         freeSkipAdBtn.onclick = () => {
             showRewardedAdForReward(freeSkipAdBtn, () => {
