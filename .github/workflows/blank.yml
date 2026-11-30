@@ -1,8 +1,8 @@
-name: Build Android App
+name: Build Android AAB
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -16,40 +16,41 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Setup Java JDK 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create dummy web folder & Install dependencies
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Copy game files from assets to www
         run: |
           mkdir -p www
-          echo "<h1>Loading...</h1>" > www/index.html
-          npm install
-          npx cap add android
+          cp -r assets/* www/
+          test -f www/index.html
 
-      - name: Configure AdMob App ID in AndroidManifest
+      - name: Add Android platform if missing and sync Capacitor
         run: |
-          sed -i 's/<\/application>/    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"\/>\n    <\/application>/g' android/app/src/main/AndroidManifest.xml
-
-      - name: Sync Capacitor & Build APK / AAB
-        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
+
+      - name: Build Android Release AAB
+        run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease
+          ./gradlew bundleRelease
 
-      - name: Upload APK (for testing on phone)
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload AAB (for Google Play Console)
+      - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: android/app/build/outputs/bundle/release/*.aab
