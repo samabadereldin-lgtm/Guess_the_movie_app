@@ -1,5 +1,6 @@
 {
-  "appId": "com.samabadereldin.guessthemovie",
-  "appName": "خمن اسم الفيلم",
-  "webDir": "www"
+  "appId": "com.example.guessthemovie",
+  "appName": "Guess The Movie",
+  "webDir": "assets",
+  "bundledWebRuntime": false
 }
