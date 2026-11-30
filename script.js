@@ -1,11 +1,44 @@
-window.onerror = function (message) {
-    const fallback = document.getElementById("appErrorFallback");
-    const errText = document.getElementById("appErrorText");
-    if (fallback) {
-        fallback.style.display = "flex";
-        if (errText && message) errText.innerText = String(message);
-    }
+window.onerror = function (message, source, lineno, colno, error) {
+    try {
+        // تجاهل أخطاء الموارد الخارجية أو الإعلانات حتى لا تعطل اللعبة
+        if (!source && !error && String(message || "").toLowerCase().includes("script error")) {
+            return true;
+        }
+        const fallback = document.getElementById("appErrorFallback");
+        const errText = document.getElementById("appErrorText");
+        if (fallback) {
+            fallback.style.display = "flex";
+            if (errText && message) errText.innerText = String(message);
+        }
+    } catch (_) {}
+    return false;
 };
+
+function safeStorageGet(key) {
+    try {
+        return window.localStorage.getItem(key);
+    } catch (_) {
+        return null;
+    }
+}
+
+function safeStorageSet(key, value) {
+    try {
+        window.localStorage.setItem(key, value);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+function safeStorageRemove(key) {
+    try {
+        window.localStorage.removeItem(key);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
 
 const translations = {
     ar: {
@@ -527,7 +560,7 @@ const databaseDisney = [
 
 const REWARDED_TEST_AD_ID = "ca-app-pub-3940256099942544/5224354917";
 
-let currentLang = localStorage.getItem("arcadeLang") || "ar";
+let currentLang = safeStorageGet("arcadeLang") || "ar";
 let currentCategory = "arabic";
 let currentDifficulty = "easy";
 let score = 0;
@@ -570,25 +603,39 @@ const userModal = document.getElementById("userModal");
 document.addEventListener("DOMContentLoaded", () => {
     setupLanguageUI();
     setupEventListeners();
-    userModal.style.display = "flex";
+    if (userModal) userModal.style.display = "flex";
 });
 
 function loadUserData(nameKey) {
     currentUserKey = "user_data_" + nameKey.toLowerCase().trim();
-    let savedData = JSON.parse(localStorage.getItem(currentUserKey));
+    let savedData = null;
 
-    if (savedData) {
-        userName = savedData.userName;
-        userAge = savedData.userAge;
-        coins = savedData.coins;
-        currentLives = savedData.currentLives;
-        level = savedData.level;
-        xp = savedData.xp;
-        correctAnswers = savedData.correctAnswers;
-        achievements = savedData.achievements || achievements;
+    try {
+        const raw = safeStorageGet(currentUserKey);
+        savedData = raw ? JSON.parse(raw) : null;
+    } catch (_) {
+        savedData = null;
+    }
+
+    if (savedData && typeof savedData === "object") {
+        userName = savedData.userName || nameKey;
+        userAge = savedData.userAge || "";
+        coins = Number.isFinite(Number(savedData.coins)) ? Number(savedData.coins) : 100;
+        currentLives = Number.isFinite(Number(savedData.currentLives)) ? Number(savedData.currentLives) : 3;
+        level = Number.isFinite(Number(savedData.level)) ? Number(savedData.level) : 1;
+        xp = Number.isFinite(Number(savedData.xp)) ? Number(savedData.xp) : 0;
+        correctAnswers = Number.isFinite(Number(savedData.correctAnswers)) ? Number(savedData.correctAnswers) : 0;
+        achievements = {
+            first: false,
+            ten: false,
+            coins: false,
+            level10: false,
+            ...(savedData.achievements || {})
+        };
     } else {
+        const ageInput = document.getElementById("inputUserAge");
         userName = nameKey;
-        userAge = document.getElementById("inputUserAge").value.trim();
+        userAge = ageInput ? ageInput.value.trim() : "";
         coins = 100;
         currentLives = 3;
         level = 1;
@@ -607,7 +654,7 @@ function loadUserData(nameKey) {
 
 function saveUserData() {
     if (!currentUserKey) return;
-    let dataToSave = {
+    const dataToSave = {
         userName: userName,
         userAge: userAge,
         coins: coins,
@@ -616,29 +663,29 @@ function saveUserData() {
         xp: xp,
         correctAnswers: correctAnswers,
         achievements: achievements,
-        lastLifeLostTime: localStorage.getItem(currentUserKey + "_lastLifeLostTime")
+        lastLifeLostTime: safeStorageGet(currentUserKey + "_lastLifeLostTime")
     };
-    localStorage.setItem(currentUserKey, JSON.stringify(dataToSave));
+    safeStorageSet(currentUserKey, JSON.stringify(dataToSave));
 }
 
 function checkAndRestoreLives() {
     if (!currentUserKey) return;
     const MAX_LIVES = 3;
     const RESTORE_TIME = 60 * 60 * 1000;
-    let lastLostTime = localStorage.getItem(currentUserKey + "_lastLifeLostTime");
+    const lastLostTime = safeStorageGet(currentUserKey + "_lastLifeLostTime");
 
     if (currentLives < MAX_LIVES && lastLostTime) {
-        let now = Date.now();
-        let timePassed = now - Number(lastLostTime);
+        const now = Date.now();
+        const timePassed = now - Number(lastLostTime);
 
-        if (timePassed >= RESTORE_TIME) {
-            let livesToRestore = Math.floor(timePassed / RESTORE_TIME);
+        if (Number.isFinite(timePassed) && timePassed >= RESTORE_TIME) {
+            const livesToRestore = Math.floor(timePassed / RESTORE_TIME);
             currentLives = Math.min(MAX_LIVES, currentLives + livesToRestore);
 
             if (currentLives === MAX_LIVES) {
-                localStorage.removeItem(currentUserKey + "_lastLifeLostTime");
+                safeStorageRemove(currentUserKey + "_lastLifeLostTime");
             } else {
-                localStorage.setItem(currentUserKey + "_lastLifeLostTime", now - (timePassed % RESTORE_TIME));
+                safeStorageSet(currentUserKey + "_lastLifeLostTime", String(now - (timePassed % RESTORE_TIME)));
             }
             saveUserData();
             updateLivesUI();
@@ -647,16 +694,18 @@ function checkAndRestoreLives() {
 }
 
 function getCapacitorAdMob() {
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
-        return window.Capacitor.Plugins.AdMob;
-    }
+    try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+            return window.Capacitor.Plugins.AdMob;
+        }
+    } catch (_) {}
     return null;
 }
 
 async function showRewardedAdForReward(buttonEl, onRewardGranted) {
     const t = translations[currentLang];
 
-    if (!navigator.onLine) {
+    if (navigator.onLine === false) {
         messageElement.innerText = t.offlineAdNotice;
         messageElement.style.color = "var(--amber)";
         return;
@@ -684,7 +733,6 @@ async function showRewardedAdForReward(buttonEl, onRewardGranted) {
             onRewardGranted(rewardItem);
         }
     } catch (error) {
-        console.log("Rewarded ad error:", error);
         messageElement.innerText = t.adFailed;
         messageElement.style.color = "var(--danger)";
     } finally {
@@ -723,7 +771,10 @@ function setupEventListeners() {
             userModal.style.display = "flex";
             return;
         }
+        checkAndRestoreLives();
         if (currentLives <= 0) {
+            homeScreen.style.display = "none";
+            gameBox.style.display = "block";
             stopGameDueToNoLives();
             return;
         }
@@ -830,8 +881,8 @@ function setupEventListeners() {
 
     document.getElementById("buyLife").onclick = () => buyItem(150, () => {
         currentLives++;
-        if (currentLives >= 3) {
-            localStorage.removeItem(currentUserKey + "_lastLifeLostTime");
+        if (currentLives >= 3 && currentUserKey) {
+            safeStorageRemove(currentUserKey + "_lastLifeLostTime");
         }
         saveUserData();
         updateLivesUI();
@@ -866,12 +917,14 @@ function resetToHome() {
 }
 
 function initGame() {
+    clearInterval(timerInterval);
+    checkAndRestoreLives();
+
     if (currentLives <= 0) {
         stopGameDueToNoLives();
         return;
     }
 
-    clearInterval(timerInterval);
     isGameOver = false;
     score = 0;
 
@@ -937,15 +990,15 @@ function setupLanguageUI() {
     document.getElementById("saveUserBtn").innerText = t.startBtn;
     document.getElementById("switchUserBtn").innerText = t.switchUserBtn;
 
-    if (currentPuzzle) {
-        nextPuzzle();
+    if (currentPuzzle && Array.isArray(currentPuzzle.hints)) {
+        document.getElementById("emojiContainer").innerText = currentPuzzle.hints.join(" ");
     }
 }
 
 function switchLanguage(lang) {
     if (currentLang === lang) return;
     currentLang = lang;
-    localStorage.setItem("arcadeLang", currentLang);
+    safeStorageSet("arcadeLang", currentLang);
     setupLanguageUI();
 }
 
@@ -1028,6 +1081,7 @@ function nextPuzzle() {
 }
 
 function startTimer() {
+    clearInterval(timerInterval);
     timerInterval = setInterval(() => {
         timeLeft--;
         document.getElementById("timerValue").innerText = timeLeft + "s";
@@ -1078,8 +1132,8 @@ function checkAnswer() {
             currentLives = 0;
         }
 
-        if (!localStorage.getItem(currentUserKey + "_lastLifeLostTime")) {
-            localStorage.setItem(currentUserKey + "_lastLifeLostTime", Date.now());
+        if (currentUserKey && !safeStorageGet(currentUserKey + "_lastLifeLostTime")) {
+            safeStorageSet(currentUserKey + "_lastLifeLostTime", String(Date.now()));
         }
         saveUserData();
         updateLivesUI();
@@ -1101,6 +1155,7 @@ function stopGameDueToNoLives() {
     isGameOver = true;
     currentLives = 0;
     updateLivesUI();
+    saveUserData();
     const t = translations[currentLang];
 
     guessInput.disabled = true;
@@ -1194,6 +1249,7 @@ function checkAchievementsUI() {
 function endGame() {
     clearInterval(timerInterval);
     isGameOver = true;
+    saveUserData();
     const t = translations[currentLang];
 
     guessInput.disabled = true;
