@@ -1,6 +1,6 @@
 {
-  "appId": "com.example.guessthemovie",
+  "appId": "com.guessthemovie.app",
   "appName": "Guess The Movie",
-  "webDir": "assets",
+  "webDir": "www",
   "bundledWebRuntime": false
 }
